@@ -19,6 +19,17 @@ pub struct ReadmeMetadata {
 
     #[serde(default)]
     pub technologies: Vec<String>,
+
+    /// What the game taught its author. Shown on the game page.
+    #[serde(default)]
+    pub learned: Vec<String>,
+
+    /// What went wrong while building it. Shown on the game page.
+    #[serde(default)]
+    pub broke: Vec<String>,
+
+    /// Live preview to show: game, system or backend.
+    pub preview: Option<String>,
 }
 #[derive(Debug)]
 pub enum ReadmeScanError {

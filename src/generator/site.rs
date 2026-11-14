@@ -1,5 +1,7 @@
 use crate::generator::error::SiteGenerationError;
-use crate::generator::html::{render_portfolio, render_project};
+use crate::generator::html::{
+    render_not_found, render_portfolio, render_privacy, render_project, render_terms,
+};
 use crate::generator::page::GeneratedPage;
 use crate::generator::paths::SitePaths;
 use crate::model::portfolio::Portfolio;
@@ -38,7 +40,18 @@ pub fn generate_site(portfolio: &Portfolio) -> Result<Vec<GeneratedPage>, SiteGe
 
         pages.push(GeneratedPage {
             path: page_path,
-            content: render_project(project, &paths),
+            content: render_project(project, &paths, &portfolio.profile, &portfolio.projects),
+        });
+    }
+
+    for (path, content) in [
+        ("privacy/index.html", render_privacy(&portfolio.profile)),
+        ("terms/index.html", render_terms(&portfolio.profile)),
+        ("404.html", render_not_found(&portfolio.profile)),
+    ] {
+        pages.push(GeneratedPage {
+            path: PathBuf::from(path),
+            content,
         });
     }
 
@@ -55,6 +68,9 @@ mod tests {
         let profile = Profile {
             name: String::from("Sachin Kumar Singh"),
             links: Vec::new(),
+            skill_groups: vec![],
+            email: None,
+            sections: vec![],
             bio: String::new(),
             skills: Vec::new(),
             headline: String::new(),
@@ -78,6 +94,10 @@ mod tests {
             featured: false,
             technologies: Vec::new(),
             readme: String::new(),
+            game: None,
+            learned: vec![],
+            broke: vec![],
+            preview: None,
         }
     }
 
@@ -87,7 +107,7 @@ mod tests {
 
         let pages = generate_site(&portfolio).expect("Site generation should succeed");
 
-        assert_eq!(pages.len(), 1);
+        assert_eq!(pages.len(), 4);
 
         assert_eq!(pages[0].path, PathBuf::from("index.html"));
     }
@@ -101,7 +121,7 @@ mod tests {
 
         let pages = generate_site(&portfolio).expect("Site generation should succeed");
 
-        assert_eq!(pages.len(), 3);
+        assert_eq!(pages.len(), 6);
         assert_eq!(pages[0].path, PathBuf::from("index.html"));
         assert_eq!(pages[1].path, PathBuf::from("projects/rsh/index.html"));
         assert_eq!(pages[2].path, PathBuf::from("projects/hexview/index.html"));

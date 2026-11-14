@@ -9,9 +9,20 @@ pub struct GithubRepository {
     pub language: Option<String>,
     pub private: bool,
     pub fork: bool,
+    #[serde(default)]
+    pub topics: Vec<String>,
+    #[serde(default)]
+    pub has_pages: bool,
 }
 
+/// Repositories with this topic are listed as games.
+pub const GAME_TOPIC: &str = "rustfolio-game";
+
 impl GithubRepository {
+    pub fn is_game(&self) -> bool {
+        self.topics.iter().any(|topic| topic == GAME_TOPIC)
+    }
+
     pub fn is_rust_project(&self) -> bool {
         !self.private && !self.fork && self.language.as_deref() == Some("Rust")
     }
@@ -21,6 +32,23 @@ impl GithubRepository {
 pub struct GithubRepositoryPage {
     pub repositories: Vec<GithubRepository>,
     pub has_next_page: bool,
+}
+
+#[derive(Debug, Deserialize)]
+pub struct GithubRelease {
+    pub tag_name: String,
+    pub html_url: String,
+    #[serde(default)]
+    pub draft: bool,
+    #[serde(default)]
+    pub assets: Vec<GithubAsset>,
+}
+
+#[derive(Debug, Deserialize)]
+pub struct GithubAsset {
+    pub name: String,
+    pub browser_download_url: String,
+    pub size: u64,
 }
 
 #[derive(Debug, serde::Deserialize)]
@@ -88,6 +116,8 @@ mod tests {
             language: Some("Rust".to_string()),
             private: false,
             fork: false,
+            topics: vec![],
+            has_pages: false,
         };
 
         // Case 1: Public Rust repository

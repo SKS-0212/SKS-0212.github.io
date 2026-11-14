@@ -23,7 +23,7 @@ impl SitePaths {
     }
 
     pub fn projects_url(&self) -> String {
-        format!("{}#projects", self.root_prefix())
+        format!("{}#archive", self.root_prefix())
     }
 
     pub fn asset_url(&self, asset: &str) -> String {

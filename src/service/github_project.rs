@@ -1,6 +1,7 @@
 use crate::github::client::GithubClient;
 use crate::github::error::GithubError;
-use crate::github::model::GithubRepository;
+use crate::github::model::{GithubRelease, GithubRepository};
+use crate::model::game::{Download, GameInfo, Platform};
 use crate::model::project::Project;
 use crate::scanner::cargo::CargoScanError;
 use crate::scanner::cargo::parse_cargo;
@@ -69,9 +70,56 @@ pub fn load_github_project(
         return Ok(None);
     };
 
-    let project = build_github_project(repository, &cargo_content, &readme_content)?;
+    let mut project = build_github_project(repository, &cargo_content, &readme_content)?;
+
+    if repository.is_game() {
+        let release = client.fetch_latest_release(owner, repo)?;
+        project.game = Some(build_game_info(owner, repository, release));
+    }
 
     Ok(Some(project))
+}
+
+/// Builds the playable and downloadable data for a game repository.
+///
+/// The browser build is expected at the repository's GitHub Pages address.
+pub fn build_game_info(
+    owner: &str,
+    repository: &GithubRepository,
+    release: Option<GithubRelease>,
+) -> GameInfo {
+    let play_url = repository.has_pages.then(|| {
+        format!(
+            "https://{}.github.io/{}/",
+            owner.to_ascii_lowercase(),
+            repository.name
+        )
+    });
+
+    let Some(release) = release.filter(|release| !release.draft) else {
+        return GameInfo {
+            play_url,
+            ..GameInfo::default()
+        };
+    };
+
+    let downloads = release
+        .assets
+        .into_iter()
+        .map(|asset| Download {
+            platform: Platform::from_asset_name(&asset.name),
+            name: asset.name,
+            url: asset.browser_download_url,
+            size_bytes: asset.size,
+        })
+        .collect();
+
+    GameInfo {
+        play_url,
+        release_tag: Some(release.tag_name),
+        release_url: Some(release.html_url),
+        downloads,
+    }
 }
 
 pub fn build_github_project(
@@ -84,13 +132,20 @@ pub fn build_github_project(
 
     let project = Project {
         name: cargo.package.name,
-        description: cargo.package.description,
+        description: cargo
+            .package
+            .description
+            .or_else(|| repository.description.clone()),
         version: cargo.package.version,
         repository: Some(repository.html_url.clone()),
         category: readme.metadata.category,
         featured: readme.metadata.featured,
         technologies: vec![],
         readme: readme.content,
+        game: None,
+        learned: readme.metadata.learned,
+        broke: readme.metadata.broke,
+        preview: readme.metadata.preview,
     };
 
     Ok(project)
@@ -99,6 +154,74 @@ pub fn build_github_project(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    fn game_repository(has_pages: bool) -> GithubRepository {
+        GithubRepository {
+            name: "Pong".to_string(),
+            full_name: "Example/Pong".to_string(),
+            html_url: "https://github.com/Example/Pong".to_string(),
+            description: None,
+            language: Some("Rust".to_string()),
+            private: false,
+            fork: false,
+            topics: vec!["rustfolio-game".to_string()],
+            has_pages,
+        }
+    }
+
+    fn release(draft: bool) -> GithubRelease {
+        serde_json::from_value(serde_json::json!({
+            "tag_name": "v0.2.0",
+            "html_url": "https://github.com/Example/Pong/releases/tag/v0.2.0",
+            "draft": draft,
+            "assets": [
+                {"name": "pong-windows.zip", "browser_download_url": "https://example.test/w.zip", "size": 2048},
+                {"name": "pong-linux.zip", "browser_download_url": "https://example.test/l.zip", "size": 4096}
+            ]
+        }))
+        .expect("Valid release")
+    }
+
+    #[test]
+    fn game_info_has_play_url_and_downloads() {
+        let repository = game_repository(true);
+        let info = build_game_info("Example", &repository, Some(release(false)));
+
+        assert_eq!(
+            info.play_url.as_deref(),
+            Some("https://example.github.io/Pong/")
+        );
+        assert_eq!(info.release_tag.as_deref(), Some("v0.2.0"));
+        assert_eq!(info.downloads.len(), 2);
+        assert_eq!(info.downloads[0].platform, Platform::Windows);
+        assert_eq!(info.downloads[1].platform, Platform::Linux);
+    }
+
+    #[test]
+    fn game_without_pages_or_release_has_nothing_to_offer() {
+        let repository = game_repository(false);
+        let info = build_game_info("Example", &repository, None);
+
+        assert_eq!(info, GameInfo::default());
+    }
+
+    #[test]
+    fn draft_releases_are_ignored() {
+        let repository = game_repository(true);
+        let info = build_game_info("Example", &repository, Some(release(true)));
+
+        assert!(info.downloads.is_empty());
+        assert!(info.play_url.is_some());
+    }
+
+    #[test]
+    fn only_topic_marks_a_game() {
+        assert!(game_repository(false).is_game());
+
+        let mut repository = game_repository(false);
+        repository.topics.clear();
+        assert!(!repository.is_game());
+    }
 
     #[test]
     fn builds_project_from_github_content() {
@@ -111,6 +234,8 @@ mod tests {
             language: Some("Rust".to_string()),
             private: false,
             fork: false,
+            topics: vec![],
+            has_pages: false,
         };
 
         // Arrange: Sample Cargo.toml
@@ -167,6 +292,8 @@ A shell built with Rust.
             language: Some("Rust".to_string()),
             private: false,
             fork: false,
+            topics: vec![],
+            has_pages: false,
         };
 
         let cargo_content = r#"
@@ -200,6 +327,8 @@ featured: true
             language: Some("Rust".to_string()),
             private: false,
             fork: false,
+            topics: vec![],
+            has_pages: false,
         };
 
         let cargo_content = r#"
@@ -235,6 +364,8 @@ featured: true
             language: Some("Rust".to_string()),
             private: false,
             fork: false,
+            topics: vec![],
+            has_pages: false,
         };
 
         let cargo_content = r#"

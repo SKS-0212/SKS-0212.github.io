@@ -1,10 +1,10 @@
 use super::build::{BuildDiagnostic, BuildReport, PortfolioBuild};
-use crate::config::model::{ExperienceConfig, LinkConfig, RustfolioConfig};
+use crate::config::model::{ExperienceConfig, LinkConfig, RustfolioConfig, SkillGroupConfig};
 use crate::generator::slug::slugify;
 use crate::model::experience::Experience;
 use crate::model::link::Link;
 use crate::model::portfolio::Portfolio;
-use crate::model::profile::Profile;
+use crate::model::profile::{Profile, SkillGroup};
 use crate::model::project::Project;
 use crate::service::github_discovery::GithubDiscoveryReport;
 use crate::service::project::ProjectLoadReport;
@@ -27,8 +27,40 @@ impl From<ExperienceConfig> for Experience {
             start: config.start,
             end: config.end,
             description: config.description,
+            highlights: config.highlights,
         }
     }
+}
+
+impl From<SkillGroupConfig> for SkillGroup {
+    fn from(config: SkillGroupConfig) -> Self {
+        Self {
+            name: config.name,
+            items: config.items,
+        }
+    }
+}
+
+/// The homepage sections that get a navigation link.
+fn nav_sections(has_experience: bool, has_contact: bool) -> Vec<Link> {
+    let section = |label: &str, anchor: &str| Link {
+        label: label.to_string(),
+        url: anchor.to_string(),
+    };
+
+    let mut sections = vec![section("Projects", "#archive")];
+
+    if has_experience {
+        sections.push(section("Experience", "#experience"));
+    }
+
+    sections.push(section("About", "#about"));
+
+    if has_contact {
+        sections.push(section("Contact", "#contact"));
+    }
+
+    sections
 }
 
 pub fn build_portfolio(
@@ -37,6 +69,14 @@ pub fn build_portfolio(
 ) -> PortfolioBuild {
     let links = config.profile.links.into_iter().map(Link::from).collect();
 
+    let email = config
+        .profile
+        .email
+        .map(|email| email.trim().to_string())
+        .filter(|email| email.contains('@'));
+
+    let sections = nav_sections(!config.experience.is_empty(), email.is_some());
+
     let profile = Profile {
         name: config.profile.name,
         headline: config.profile.headline,
@@ -44,6 +84,14 @@ pub fn build_portfolio(
         location: config.profile.location,
         links,
         skills: config.profile.skills,
+        skill_groups: config
+            .profile
+            .skill_groups
+            .into_iter()
+            .map(SkillGroup::from)
+            .collect(),
+        email,
+        sections,
     };
 
     let mut diagnostics = Vec::new();
@@ -143,6 +191,10 @@ mod tests {
             featured: false,
             technologies: vec![],
             readme: String::new(),
+            game: None,
+            learned: vec![],
+            broke: vec![],
+            preview: None,
         }
     }
 

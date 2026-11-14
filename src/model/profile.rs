@@ -7,5 +7,15 @@ pub struct Profile {
     pub bio: String,
     pub location: Option<String>,
     pub skills: Vec<String>,
+    pub skill_groups: Vec<SkillGroup>,
+    pub email: Option<String>,
     pub links: Vec<Link>,
+    /// Navigation entries that point at sections of the homepage, in order.
+    pub sections: Vec<Link>,
+}
+
+#[derive(Debug)]
+pub struct SkillGroup {
+    pub name: String,
+    pub items: Vec<String>,
 }

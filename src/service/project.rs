@@ -68,6 +68,10 @@ pub fn load_project(project_path: &Path) -> Result<Project, ProjectLoadError> {
         featured: readme_data.metadata.featured,
         technologies: readme_data.metadata.technologies,
         readme: readme_data.content,
+        game: None,
+        learned: readme_data.metadata.learned,
+        broke: readme_data.metadata.broke,
+        preview: readme_data.metadata.preview,
     };
 
     Ok(project)

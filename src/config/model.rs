@@ -24,8 +24,23 @@ pub struct ProfileConfig {
     #[serde(default)]
     pub skills: Vec<String>,
 
+    /// Skills grouped like a resume. Shown instead of `skills` when present.
+    #[serde(default)]
+    pub skill_groups: Vec<SkillGroupConfig>,
+
+    /// Public contact address. Enables the contact section.
+    pub email: Option<String>,
+
     #[serde(default)]
     pub links: Vec<LinkConfig>,
+}
+
+#[derive(Debug, Deserialize)]
+pub struct SkillGroupConfig {
+    pub name: String,
+
+    #[serde(default)]
+    pub items: Vec<String>,
 }
 
 #[derive(Debug, Deserialize)]
@@ -41,6 +56,10 @@ pub struct ExperienceConfig {
     pub start: String,
     pub end: Option<String>,
     pub description: String,
+
+    /// Short bullet points shown under the description.
+    #[serde(default)]
+    pub highlights: Vec<String>,
 }
 
 #[derive(Debug, Clone, Deserialize)]

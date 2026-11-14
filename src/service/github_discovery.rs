@@ -102,6 +102,8 @@ mod tests {
             language: language.map(str::to_string),
             private,
             fork,
+            topics: vec![],
+            has_pages: false,
         }
     }
 
@@ -115,6 +117,10 @@ mod tests {
             featured: false,
             technologies: vec![],
             readme: format!("# {name}"),
+            game: None,
+            learned: vec![],
+            broke: vec![],
+            preview: None,
         }
     }
 

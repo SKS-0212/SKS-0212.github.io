@@ -1,73 +1,147 @@
 use super::utils::escape_html;
 use crate::model::profile::Profile;
 
-fn render_location(profile: &Profile) -> String {
-    match &profile.location {
-        Some(location) => {
-            let escaped_location = escape_html(location);
-
-            format!(
-                r#"
-<div class="about-detail">
-    <span class="about-detail-label">Location</span>
-    <span class="about-detail-value">{escaped_location}</span>
-</div>
-"#
-            )
-        }
-        None => String::new(),
-    }
+fn spec_row(label: &str, value_html: &str) -> String {
+    format!(
+        r#"
+            <div class="spec-row">
+                <dt class="spec-label">{label}</dt>
+                <dd class="spec-value body-5">{value_html}</dd>
+            </div>"#
+    )
 }
-fn render_focus(profile: &Profile) -> String {
+
+/// Skills that behave like the project titles: hover one and the rest dim.
+fn skill_list(items: &[String]) -> String {
+    let skills: String = items
+        .iter()
+        .map(|skill| {
+            let skill = escape_html(skill);
+
+            format!(r#"<li class="skill" tabindex="0" data-text="{skill}">{skill}</li>"#)
+        })
+        .collect();
+
+    format!(r#"<ul class="skill-list">{skills}</ul>"#)
+}
+
+/// Grouped skills when groups are configured, otherwise one flat list.
+fn render_skills(profile: &Profile) -> String {
+    if !profile.skill_groups.is_empty() {
+        let groups: String = profile
+            .skill_groups
+            .iter()
+            .filter(|group| !group.items.is_empty())
+            .map(|group| {
+                format!(
+                    r#"<div class="skill-group"><p class="skill-group-label">{}</p>{}</div>"#,
+                    escape_html(&group.name),
+                    skill_list(&group.items)
+                )
+            })
+            .collect();
+
+        return format!(r#"<div class="skill-groups">{groups}</div>"#);
+    }
+
     if profile.skills.is_empty() {
         return String::new();
     }
 
-    let mut skills_html = String::new();
-
-    for skill in &profile.skills {
-        let escaped_focus = escape_html(skill);
-        let formatted_focus = format!(r#"<span>{escaped_focus}</span>"#);
-
-        skills_html.push_str(&formatted_focus);
-    }
-
-    format!(
-        r#"
-        <div class="about-detail">
-            <span class="about-detail-label">Focus</span>
-            <div class="about-focus">
-                {skills_html}
-            </div>
-        </div>
-        "#
-    )
+    skill_list(&profile.skills)
 }
 
 pub(super) fn render_about(profile: &Profile) -> String {
     let bio = escape_html(&profile.bio);
-    let location_html = render_location(profile);
-    let focus_html = render_focus(profile);
+
+    let mut rows = spec_row("Role", &escape_html(&profile.headline));
+
+    if let Some(location) = &profile.location {
+        rows.push_str(&spec_row("Location", &escape_html(location)));
+    }
+
+    let skills_html = render_skills(profile);
+
+    if !skills_html.is_empty() {
+        rows.push_str(&spec_row("Skills", &skills_html));
+    }
 
     format!(
         r#"
-        <section class="about" id="about">
-            <div class="section-header">
-                <p class="section-label">About</p>
-                <h2>A little about me</h2>
-            </div>
-
-            <div class="about-layout">
-                 <div class="about-intro">
-                    <p class="about-text">{bio}</p>
-                </div>
-
-            <div class="about-details">
-            {location_html}
-            {focus_html}
-            </div>
-        </div>
-    </section>
-    "#
+<section class="section container reveal" id="about">
+    <div class="section-head">
+        <p class="eyebrow">About</p>
+        <h2 class="heading-3">Who keeps pressing the buttons</h2>
+    </div>
+    <div class="about-grid">
+        <p class="about-text body-3">{bio}</p>
+        <dl class="spec-list">{rows}
+        </dl>
+    </div>
+</section>
+"#
     )
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::model::profile::SkillGroup;
+
+    fn profile() -> Profile {
+        Profile {
+            name: "Sam".to_string(),
+            headline: "Engineer".to_string(),
+            bio: "Bio".to_string(),
+            location: None,
+            skills: vec!["Rust".to_string()],
+            skill_groups: vec![],
+            email: None,
+            links: vec![],
+            sections: vec![],
+        }
+    }
+
+    #[test]
+    fn flat_skills_render_without_groups() {
+        let html = render_about(&profile());
+
+        assert!(html.contains(r#"data-text="Rust""#));
+        assert!(!html.contains("skill-group-label"));
+    }
+
+    #[test]
+    fn groups_replace_the_flat_list() {
+        let mut item = profile();
+        item.skill_groups = vec![SkillGroup {
+            name: "Languages".to_string(),
+            items: vec!["Java".to_string()],
+        }];
+
+        let html = render_about(&item);
+
+        assert!(html.contains("Languages"));
+        assert!(html.contains(r#"data-text="Java""#));
+        assert!(!html.contains(r#"data-text="Rust""#));
+    }
+
+    #[test]
+    fn empty_groups_are_skipped_and_names_escaped() {
+        let mut item = profile();
+        item.skill_groups = vec![
+            SkillGroup {
+                name: "Empty".to_string(),
+                items: vec![],
+            },
+            SkillGroup {
+                name: "<b>x</b>".to_string(),
+                items: vec!["Go".to_string()],
+            },
+        ];
+
+        let html = render_about(&item);
+
+        assert!(!html.contains("Empty"));
+        assert!(!html.contains("<b>x</b>"));
+    }
 }

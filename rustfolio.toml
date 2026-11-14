@@ -2,17 +2,10 @@ projects = []
 
 [profile]
 name = "Sachin Kumar Singh"
-headline = "Software Engineer | Rust & Systems Programming"
+headline = "Software Engineer at Medoc Health IT | Rust & Systems Programming"
 bio = "Software engineer building reliable applications and exploring systems programming with Rust. Experienced in Flutter, Java, and backend development."
 location = "India"
-skills = [
-    "Rust",
-    "Flutter",
-    "Java",
-    "Spring Boot",
-    "PostgreSQL",
-    "Git"
-]
+email = "sachinkumarsingh0212.dev@gmail.com"
 
 [github]
 username = "SKS-0212"
@@ -24,3 +17,50 @@ url = "https://github.com/SKS-0212"
 [[profile.links]]
 label = "LinkedIn"
 url = "https://www.linkedin.com/in/sachin-kumar-singh-371710230/"
+
+[[profile.skill_groups]]
+name = "Programming languages"
+items = ["Rust", "Java", "Dart", "SQL"]
+
+[[profile.skill_groups]]
+name = "Frontend"
+items = ["Flutter", "Riverpod", "Jetpack Compose"]
+
+[[profile.skill_groups]]
+name = "Server side"
+items = ["Spring Boot 3.0"]
+
+[[profile.skill_groups]]
+name = "Developer tools"
+items = ["Git", "GitHub", "Android Studio", "IntelliJ IDEA", "VS Code", "Render", "Vercel", "Docker"]
+
+[[profile.skill_groups]]
+name = "Databases"
+items = ["SQL Server 2022", "MongoDB", "Firebase"]
+
+[[experience]]
+company = "Medoc Health IT Pvt Ltd"
+role = "Software Engineer I"
+start = "Feb 2025"
+description = "Building Doc Assist, a healthcare platform for doctors, and leading its frontend."
+highlights = [
+    "Built Doc Assist, a scalable system that streamlines patient care workflows.",
+    "Created real time telemedicine consultations with WebSocket and WebRTC.",
+    "Integrated Scribe AI to generate prescriptions automatically and cut documentation time.",
+    "Engineered a prescription management system with data parsing and templates that reduces administrative errors.",
+    "Designed Scribe Canvas, a custom handwriting canvas used across the Medoc apps for medical annotation, prescription writing and data persistence.",
+    "Led frontend development with clean architecture, reusable components and code reviews.",
+]
+
+[[experience]]
+company = "Medoc Health IT Pvt Ltd"
+role = "Software Engineer Intern"
+start = "Aug 2024"
+end = "Jan 2025"
+description = "Worked on the Doc Assist application across Flutter and Spring Boot."
+highlights = [
+    "Developed Doc Assist with Flutter on the frontend and Spring Boot 3.0 on the backend.",
+    "Integrated an AI feature that converts natural language into structured prescriptions.",
+    "Designed and optimized secure backend APIs for efficient data handling.",
+    "Worked with cross functional teams to ship production ready healthcare software.",
+]

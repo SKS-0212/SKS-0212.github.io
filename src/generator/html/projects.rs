@@ -1,141 +1,145 @@
-use crate::generator::slug::slugify;
 use crate::model::project::Project;
 
-use super::utils::escape_html;
+use super::game::render_game_badges;
+use super::utils::{escape_html, preview_kind, project_path};
 
+/// The game list: giant titles. On hover a live preview follows the cursor.
 pub(super) fn render_projects(projects: &[Project]) -> String {
-    if projects.is_empty() {
-        return String::new();
-    }
+    let body_html = if projects.is_empty() {
+        render_empty_state()
+    } else {
+        let rows: String = projects
+            .iter()
+            .enumerate()
+            .map(|(index, project)| render_row(index + 1, project))
+            .collect();
 
-    let mut projects_html = String::new();
+        format!(r#"<div class="big-list">{rows}</div>"#)
+    };
 
-    for project in projects {
-        let formatted_project = render_project(project);
-        projects_html.push_str(&formatted_project)
-    }
     format!(
         r#"
-<section class="projects" id="projects">
-    <div class="section-header">
-        <p class="section-label">Selected work</p>
-        <h2>Projects</h2>
+<section class="section container reveal" id="archive">
+    <div class="section-head">
+        <p class="eyebrow">Projects</p>
+        <h2 class="heading-3">Everything I have built so far</h2>
+        <p class="section-note body-3">Hover a title for a live preview, then click to play or download. No account, no install, no judgement.</p>
     </div>
-
-    <div class="project-grid">
-        {projects_html}
-    </div>
+    {body_html}
 </section>
 "#
     )
 }
 
-fn render_project(project: &Project) -> String {
+/// The cursor preview card, shown while hovering a row on devices with a mouse.
+pub(super) fn render_float_preview() -> String {
+    r#"
+<div class="float-preview hud" data-float aria-hidden="true">
+    <p class="float-label"></p>
+    <div class="float-screen"><canvas class="preview" width="320" height="200"></canvas></div>
+    <p class="float-caption body-6"></p>
+</div>
+"#
+    .to_string()
+}
+
+fn render_empty_state() -> String {
+    r#"
+    <div class="empty-state hud">
+        <h3 class="title-2">No projects yet</h3>
+        <p class="body-6 entry-description">The borrow checker is still reviewing my first game. To add one, give a public Rust repository on GitHub the topic <code>rustfolio-game</code>. It shows up after the next build.</p>
+    </div>"#
+        .to_string()
+}
+
+fn render_row(number: usize, project: &Project) -> String {
     let name = escape_html(&project.name);
+    let href = escape_html(&project_path(project));
+    let kind = preview_kind(project);
 
-    let slug = slugify(&project.name);
+    let caption = escape_html(
+        project
+            .description
+            .as_deref()
+            .unwrap_or("Open the page for details."),
+    );
 
-    let project_href = escape_html(&format!("projects/{slug}/"));
-    let category_html = render_category(project);
-    let description_html = render_description(project);
-    let technologies_html = render_technologies(project);
-    let repository_html = render_repository(project);
+    let badges_html = render_game_badges(project.game.as_ref());
 
     format!(
         r#"
-<article class="project-item">
-    <div class="project-top">
-        <div class="project-identity">
-            {category_html}
-
-            <h3 class="project-title">
-                <a
-                    class="project-title-link"
-                    href="{project_href}"
-                    aria-label="View {name} project">
-                    {name}
-                </a>
-            </h3>
-        </div>
-
-        <span class="project-arrow" aria-hidden="true">↗</span>
-    </div>
-
-    {description_html}
-
-    <div class="project-footer">
-        <div class="project-technologies">
-            {technologies_html}
-        </div>
-
-        {repository_html}
-    </div>
-</article>
-"#
+        <a class="big-row" href="{href}" data-kind="{kind}" data-caption="{caption}" data-name="{name}" aria-label="Open {name}">
+            <span class="big-number">{number:03}</span>
+            <h3 class="heading-7 big-title" data-text="{name}">{name}</h3>
+            <div class="big-meta">{badges_html}<i class="ph ph-arrow-up-right" aria-hidden="true"></i></div>
+            <div class="row-preview"><canvas class="preview" width="320" height="200" data-preview="{kind}" aria-hidden="true"></canvas></div>
+        </a>"#
     )
 }
 
-fn render_technologies(project: &Project) -> String {
-    let mut technologies_html = String::new();
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::model::game::GameInfo;
 
-    for technology in &project.technologies {
-        let escaped_technology = escape_html(technology);
-
-        let formated_technology = format!(
-            r#"<span class="project-technology">{}</span>"#,
-            escaped_technology
-        );
-
-        technologies_html.push_str(&formated_technology);
+    fn project(name: &str, game: Option<GameInfo>) -> Project {
+        Project {
+            name: name.to_string(),
+            description: Some("A test game".to_string()),
+            version: "0.1.0".to_string(),
+            repository: Some("https://github.com/example/test".to_string()),
+            category: None,
+            featured: false,
+            technologies: vec![],
+            readme: String::new(),
+            game,
+            learned: vec![],
+            broke: vec![],
+            preview: None,
+        }
     }
 
-    technologies_html
-}
+    #[test]
+    fn empty_archive_explains_how_to_add_a_game() {
+        let html = render_projects(&[]);
 
-fn render_category(project: &Project) -> String {
-    match &project.category {
-        Some(category) => {
-            let escaped_category = escape_html(category);
-
-            format!(
-                r#"<span class="project-category">{}</span>"#,
-                escaped_category
-            )
-        }
-        None => String::new(),
+        assert!(html.contains("rustfolio-game"));
+        assert!(html.contains(r#"id="archive""#));
     }
-}
 
-fn render_description(project: &Project) -> String {
-    match &project.description {
-        Some(description) => {
-            let escaped_description = escape_html(description);
+    #[test]
+    fn rows_are_numbered_and_link_to_their_page() {
+        let html = render_projects(&[project("Rust Shell", None), project("Pong", None)]);
 
-            format!(
-                r#"<p class="project-description">{}</p>"#,
-                escaped_description
-            )
-        }
-        None => String::new(),
+        assert!(html.contains("001"));
+        assert!(html.contains("002"));
+        assert!(html.contains(r#"href="projects/rust-shell/""#));
     }
-}
 
-fn render_repository(project: &Project) -> String {
-    match &project.repository {
-        Some(repository) => {
-            let escaped_repository = escape_html(repository);
+    #[test]
+    fn rows_pick_a_preview_kind() {
+        let html = render_projects(&[project("Pong", None), project("hexview", None)]);
 
-            format!(
-                r#"<a
-            class="project-repository"
-            href="{}"
-            target="_blank"
-            rel="noopener noreferrer">
-            Repository ↗
-        </a>"#,
-                escaped_repository
-            )
-        }
-        None => String::new(),
+        assert!(html.contains(r#"data-kind="game""#));
+        assert!(html.contains(r#"data-kind="system""#));
+    }
+
+    #[test]
+    fn playable_game_shows_a_badge() {
+        let game = GameInfo {
+            play_url: Some("https://example.test/".to_string()),
+            ..GameInfo::default()
+        };
+
+        let html = render_projects(&[project("Pong", Some(game))]);
+
+        assert!(html.contains("Playable"));
+    }
+
+    #[test]
+    fn titles_are_escaped() {
+        let html = render_projects(&[project("<b>x</b>", None)]);
+
+        assert!(!html.contains("<b>x</b>"));
     }
 }

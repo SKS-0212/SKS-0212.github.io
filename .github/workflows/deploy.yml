@@ -3,6 +3,13 @@ name: Deploy Rustfolio
 on:
   push:
     branches: [main]
+  # A game repository can trigger a rebuild with a repository_dispatch event
+  # of this type. See templates/game-repo/README.md.
+  repository_dispatch:
+    types: [game-updated]
+  # Fallback so new games and releases appear without extra setup.
+  schedule:
+    - cron: "17 */6 * * *"
   workflow_dispatch:
 
 permissions:
@@ -37,6 +44,8 @@ jobs:
 
       - name: Generate portfolio
         run: cargo run --locked --release
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
       - name: Configure GitHub Pages
         uses: actions/configure-pages@v5
@@ -48,4 +57,4 @@ jobs:
 
       - name: Deploy to GitHub Pages
         id: deployment
-        uses: actions/deploy-pages@v4
+        uses: actions/deploy-pages@v4

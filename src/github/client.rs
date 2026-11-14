@@ -1,18 +1,41 @@
 use crate::github::content::decode_github_file;
 use crate::github::error::GithubError;
-use crate::github::model::{GithubFileContent, GithubRepository, GithubRepositoryPage};
+use crate::github::model::{
+    GithubFileContent, GithubRelease, GithubRepository, GithubRepositoryPage,
+};
 use reqwest::StatusCode;
 use reqwest::blocking::Client;
 use reqwest::header::{ACCEPT, LINK, USER_AGENT};
 
 pub struct GithubClient {
     client: Client,
+    token: Option<String>,
 }
 
 impl GithubClient {
     pub fn new() -> Self {
+        let token = std::env::var("GITHUB_TOKEN")
+            .ok()
+            .map(|token| token.trim().to_string())
+            .filter(|token| !token.is_empty());
+
         Self {
             client: Client::new(),
+            token,
+        }
+    }
+
+    /// Builds a GitHub API request. The token, when set, only ever goes to api.github.com.
+    fn api_get(&self, url: &str) -> reqwest::blocking::RequestBuilder {
+        let request = self
+            .client
+            .get(url)
+            .header(USER_AGENT, "rustfolio")
+            .header(ACCEPT, "application/vnd.github+json");
+
+        match &self.token {
+            Some(token) => request.bearer_auth(token),
+            None => request,
         }
     }
 
@@ -24,10 +47,7 @@ impl GithubClient {
         let url = format!("https://api.github.com/users/{username}/repos");
 
         let response = self
-            .client
-            .get(&url)
-            .header(USER_AGENT, "rustfolio")
-            .header(ACCEPT, "application/vnd.github+json")
+            .api_get(&url)
             .query(&[
                 ("per_page", "100"),
                 ("type", "owner"),
@@ -88,6 +108,46 @@ impl GithubClient {
         collect_repository_pages(|page| self.fetch_repositories_page(username, page))
     }
 
+    /// Fetches the latest published release, or `None` when the repository has none.
+    pub fn fetch_latest_release(
+        &self,
+        owner: &str,
+        repo: &str,
+    ) -> Result<Option<GithubRelease>, GithubError> {
+        let url = format!("https://api.github.com/repos/{owner}/{repo}/releases/latest");
+
+        let response = self.api_get(&url).send().map_err(GithubError::Network)?;
+
+        let status = response.status();
+
+        if status == StatusCode::NOT_FOUND {
+            return Ok(None);
+        }
+
+        if status == StatusCode::TOO_MANY_REQUESTS {
+            return Err(GithubError::RateLimited);
+        }
+
+        if status == StatusCode::FORBIDDEN {
+            let remaining = response
+                .headers()
+                .get("x-ratelimit-remaining")
+                .and_then(|value| value.to_str().ok());
+
+            if remaining == Some("0") {
+                return Err(GithubError::RateLimited);
+            }
+        }
+
+        let response = response.error_for_status().map_err(GithubError::Api)?;
+
+        let release = response
+            .json::<GithubRelease>()
+            .map_err(GithubError::Decode)?;
+
+        Ok(Some(release))
+    }
+
     pub fn fetch_file(
         &self,
         owner: &str,
@@ -96,13 +156,7 @@ impl GithubClient {
     ) -> Result<Option<String>, GithubError> {
         let url = format!("https://api.github.com/repos/{owner}/{repo}/contents/{path}");
 
-        let response = self
-            .client
-            .get(&url)
-            .header(USER_AGENT, "rustfolio")
-            .header(ACCEPT, "application/vnd.github+json")
-            .send()
-            .map_err(GithubError::Network)?;
+        let response = self.api_get(&url).send().map_err(GithubError::Network)?;
 
         if response.status() == StatusCode::NOT_FOUND {
             return Ok(None);

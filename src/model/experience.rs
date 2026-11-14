@@ -5,4 +5,5 @@ pub struct Experience {
     pub start: String,
     pub end: Option<String>,
     pub description: String,
+    pub highlights: Vec<String>,
 }

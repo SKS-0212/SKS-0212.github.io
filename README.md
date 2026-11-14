@@ -77,6 +77,21 @@ technologies:
 
 A streaming hexadecimal file viewer written in Rust.
 ```
+Game pages can also show what you learned and what went wrong, and pick which live preview to use:
+
+```markdown
+---
+learned:
+  - How a game loop works
+  - Delta time
+broke:
+  - The ball tunnelled through a paddle
+preview: system   # game, system or backend
+---
+```
+
+When `preview` is missing, the preview is chosen from the category and the project name.
+
 Ordinary Markdown READMEs without frontmatter are also supported. When frontmatter is absent, category and technologies default to empty values and `featured` defaults to `false`.
 Project structure
 ```text
