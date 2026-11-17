@@ -1,6 +1,6 @@
 use crate::model::project::Project;
 
-use super::game::render_game_badges;
+use super::game::{render_game_badges, render_pad_scene};
 use super::utils::{escape_html, preview_kind, project_path};
 
 /// The game list: giant titles. On hover a live preview follows the cursor.
@@ -33,14 +33,20 @@ pub(super) fn render_projects(projects: &[Project]) -> String {
 
 /// The cursor preview card, shown while hovering a row on devices with a mouse.
 pub(super) fn render_float_preview() -> String {
-    r#"
+    let pad = render_pad_scene("hidden");
+
+    format!(
+        r#"
 <div class="float-preview hud" data-float aria-hidden="true">
     <p class="float-label"></p>
-    <div class="float-screen"><canvas class="preview" width="320" height="200"></canvas></div>
+    <div class="float-screen">
+        <canvas class="preview" width="320" height="200"></canvas>
+        {pad}
+    </div>
     <p class="float-caption body-6"></p>
 </div>
 "#
-    .to_string()
+    )
 }
 
 fn render_empty_state() -> String {
@@ -56,6 +62,7 @@ fn render_row(number: usize, project: &Project) -> String {
     let name = escape_html(&project.name);
     let href = escape_html(&project_path(project));
     let kind = preview_kind(project);
+    let version = escape_html(&project.version);
 
     let caption = escape_html(
         project
@@ -66,13 +73,25 @@ fn render_row(number: usize, project: &Project) -> String {
 
     let badges_html = render_game_badges(project.game.as_ref());
 
+    // On touch screens there is no hover, so each row shows its preview inline.
+    // Games get the controller animation, everything else a live canvas.
+    let row_preview = if kind == "game" {
+        render_pad_scene(&format!(
+            r#"data-pad-scene data-name="{name}" data-version="{version}""#
+        ))
+    } else {
+        format!(
+            r#"<canvas class="preview" width="320" height="200" data-preview="{kind}" aria-hidden="true"></canvas>"#
+        )
+    };
+
     format!(
         r#"
-        <a class="big-row" href="{href}" data-kind="{kind}" data-caption="{caption}" data-name="{name}" aria-label="Open {name}">
+        <a class="big-row" href="{href}" data-kind="{kind}" data-caption="{caption}" data-name="{name}" data-version="{version}" aria-label="Open {name}">
             <span class="big-number">{number:03}</span>
             <h3 class="heading-7 big-title" data-text="{name}">{name}</h3>
             <div class="big-meta">{badges_html}<i class="ph ph-arrow-up-right" aria-hidden="true"></i></div>
-            <div class="row-preview"><canvas class="preview" width="320" height="200" data-preview="{kind}" aria-hidden="true"></canvas></div>
+            <div class="row-preview">{row_preview}</div>
         </a>"#
     )
 }
@@ -134,6 +153,30 @@ mod tests {
         let html = render_projects(&[project("Pong", Some(game))]);
 
         assert!(html.contains("Playable"));
+    }
+
+    #[test]
+    fn rows_carry_the_name_and_version_for_the_hover_card() {
+        let html = render_projects(&[project("Pong", None)]);
+
+        assert!(html.contains(r#"data-name="Pong""#));
+        assert!(html.contains(r#"data-version="0.1.0""#));
+    }
+
+    #[test]
+    fn the_hover_card_has_a_controller_scene() {
+        let html = render_float_preview();
+
+        assert!(html.contains("pad-scene"));
+        assert!(html.contains("<canvas"));
+    }
+
+    #[test]
+    fn game_rows_show_the_controller_inline_for_touch_screens() {
+        let html = render_projects(&[project("Pong", None), project("hexview", None)]);
+
+        assert!(html.contains("data-pad-scene"));
+        assert!(html.contains(r#"data-preview="system""#));
     }
 
     #[test]

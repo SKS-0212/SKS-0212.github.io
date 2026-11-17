@@ -21,13 +21,66 @@ pub(super) fn render_game_badges(game: Option<&GameInfo>) -> String {
     badges
 }
 
+/// The line drawn controller scene. Letters are added by the page script, so the
+/// markup is the same for the hover card, the list on touch screens and the banner.
+pub(super) fn render_pad_scene(attrs: &str) -> String {
+    format!(
+        r##"<svg class="pad-scene" viewBox="0 0 320 200" aria-hidden="true" {attrs}>
+            <g class="pad-name"></g>
+            <rect class="pad-bar" x="119" y="84" width="82" height="3"/>
+            <text class="pad-sub" x="160" y="106" text-anchor="middle"></text>
+            <g class="pad">
+                <rect class="ln-dim" x="78" y="50" width="52" height="10" rx="5"/>
+                <rect class="ln-dim" x="190" y="50" width="52" height="10" rx="5"/>
+                <path class="ln" d="M96 64H224C248 64 262 80 266 104C270 124 266 148 250 164C240 174 224 172 218 158C214 148 208 140 196 138H124C112 140 106 148 102 158C96 172 80 174 70 164C54 148 50 124 54 104C58 80 72 64 96 64Z"/>
+                <path class="ln" d="M90 82H102V92H112V104H102V114H90V104H80V92H90Z"/>
+                <path class="pad-dpr" d="M102 92H112V104H102Z"/>
+                <circle class="ln" cx="130" cy="120" r="11"/>
+                <circle class="ln-dim" cx="130" cy="120" r="4"/>
+                <circle class="ln" cx="190" cy="120" r="11"/>
+                <circle class="ln-dim" cx="190" cy="120" r="4"/>
+                <rect class="ln-dim" x="147" y="90" width="10" height="5" rx="2.5"/>
+                <rect class="ln-dim" x="163" y="90" width="10" height="5" rx="2.5"/>
+                <circle class="ln" cx="222" cy="84" r="8"/>
+                <circle class="ln" cx="208" cy="98" r="8"/>
+                <circle class="ln" cx="236" cy="98" r="8"/>
+                <circle class="pad-ripple" cx="222" cy="112" r="8"/>
+                <g class="pad-a"><circle class="pad-afill" cx="222" cy="112" r="8"/><circle class="ln" cx="222" cy="112" r="8"/></g>
+                <rect class="pad-spark sp-a" x="222" y="112" width="4" height="4" style="--dx:-26px;--dy:-24px"/>
+                <rect class="pad-spark sp-b" x="222" y="112" width="4" height="4" style="--dx:26px;--dy:-22px"/>
+                <rect class="pad-spark sp-b" x="222" y="112" width="4" height="4" style="--dx:-30px;--dy:10px"/>
+                <rect class="pad-spark sp-a" x="222" y="112" width="4" height="4" style="--dx:28px;--dy:14px"/>
+            </g>
+            <rect class="pad-flash" x="0" y="0" width="320" height="200"/>
+        </svg>"##
+    )
+}
+
 /// The wide screen at the top of a game page.
 ///
-/// A playable game gets a Play button that swaps the live preview for the
-/// real game. Anything else shows the preview with a short note.
-pub(super) fn render_banner(game: Option<&GameInfo>, name: &str, kind: &str) -> String {
+/// Games show the controller animation next to a Play button. Other projects
+/// show their live preview behind the button. A playable project gets a Play
+/// button that swaps the screen for the real game.
+pub(super) fn render_banner(
+    game: Option<&GameInfo>,
+    name: &str,
+    version: &str,
+    kind: &str,
+) -> String {
+    let is_game = kind == "game";
     let title = escape_html(name);
+    let version = escape_html(version);
     let kind = escape_html(kind);
+
+    let preview_html = if is_game {
+        render_pad_scene(&format!(
+            r#"data-pad-scene data-name="{title}" data-version="{version}""#
+        ))
+    } else {
+        format!(
+            r#"<canvas class="preview" width="640" height="240" data-preview="{kind}" aria-hidden="true"></canvas>"#
+        )
+    };
 
     let Some(play_url) = game.and_then(|game| game.play_url.as_deref()) else {
         let note = if game.is_none() {
@@ -36,11 +89,17 @@ pub(super) fn render_banner(game: Option<&GameInfo>, name: &str, kind: &str) -> 
             "No browser build yet"
         };
 
+        let inner = if is_game {
+            format!(r#"<div class="banner-console is-solo">{preview_html}</div>"#)
+        } else {
+            preview_html
+        };
+
         return format!(
             r#"
             <div class="stage-banner hud" id="play">
                 <div class="game-screen">
-                    <canvas class="preview" width="640" height="240" data-preview="{kind}" aria-hidden="true"></canvas>
+                    {inner}
                     <p class="banner-note">{note}</p>
                 </div>
             </div>"#
@@ -49,17 +108,26 @@ pub(super) fn render_banner(game: Option<&GameInfo>, name: &str, kind: &str) -> 
 
     let url = escape_html(play_url);
 
+    let play_block = format!(
+        r#"<button type="button" class="button button-primary" data-game-play>
+                            <i class="ph ph-play" aria-hidden="true"></i>Play {title}
+                        </button>
+                        <p class="game-hint">Loads in your browser. Click the game once so the keyboard works. Games are shy.</p>"#
+    );
+
+    let screen_inner = if is_game {
+        format!(
+            r#"<div class="banner-console">{preview_html}<div class="banner-play">{play_block}</div></div>"#
+        )
+    } else {
+        format!(r#"{preview_html}<div class="banner-overlay">{play_block}</div>"#)
+    };
+
     format!(
         r#"
             <div class="stage-banner hud" id="play" data-game-player data-src="{url}" data-title="{title}">
                 <div class="game-screen" data-game-screen>
-                    <canvas class="preview" width="640" height="240" data-preview="{kind}" aria-hidden="true"></canvas>
-                    <div class="banner-overlay">
-                        <button type="button" class="button button-primary" data-game-play>
-                            <i class="ph ph-play" aria-hidden="true"></i>Play {title}
-                        </button>
-                        <p class="game-hint">Loads in your browser. Click the game once so the keyboard works. Games are shy.</p>
-                    </div>
+                    {screen_inner}
                 </div>
             </div>
             <div class="banner-actions">
@@ -140,16 +208,26 @@ mod tests {
 
     #[test]
     fn banner_has_player_and_live_preview() {
-        let html = render_banner(Some(&sample()), "Pong", "game");
+        let html = render_banner(Some(&sample()), "Pong", "0.1.0", "game");
 
         assert!(html.contains("data-game-player"));
         assert!(html.contains("https://example.github.io/pong/"));
-        assert!(html.contains(r#"data-preview="game""#));
+        assert!(html.contains("pad-scene"));
+        assert!(html.contains("data-pad-scene"));
+        assert!(!html.contains("data-game-fullscreen"));
+    }
+
+    #[test]
+    fn non_games_keep_a_canvas_preview() {
+        let html = render_banner(None, "hexview", "0.1.0", "system");
+
+        assert!(html.contains(r#"data-preview="system""#));
+        assert!(!html.contains("pad-scene"));
     }
 
     #[test]
     fn banner_without_a_web_build_has_no_player() {
-        let html = render_banner(Some(&GameInfo::default()), "Pong", "game");
+        let html = render_banner(Some(&GameInfo::default()), "Pong", "0.1.0", "game");
 
         assert!(!html.contains("data-game-player"));
         assert!(html.contains("No browser build yet"));
@@ -176,7 +254,7 @@ mod tests {
         let mut game = sample();
         game.play_url = Some(r#"https://x.test/"><script>"#.to_string());
 
-        let html = render_banner(Some(&game), "<b>Pong</b>", "game");
+        let html = render_banner(Some(&game), "<b>Pong</b>", "0.1.0", "game");
 
         assert!(!html.contains("<script>"));
         assert!(!html.contains("<b>Pong"));

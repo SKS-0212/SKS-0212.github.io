@@ -187,6 +187,121 @@
         words.forEach((word) => observer.observe(word));
     }
 
+    /* ---------- Controller animation for games ---------- */
+
+    const svgNs = "http://www.w3.org/2000/svg";
+    let padToken = 0;
+
+    // Writes the game name into the scene as separate letters so they can pop in one by one.
+    function buildPad(scene, name, version) {
+        const text = name.slice(0, 12);
+        const size = Math.min(34, Math.floor(250 / (text.length * 0.6)));
+        const width = size * 0.6;
+        const total = width * text.length;
+        const start = 160 - total / 2;
+        const letters = scene.querySelector(".pad-name");
+        const bar = scene.querySelector(".pad-bar");
+        const sub = scene.querySelector(".pad-sub");
+
+        letters.replaceChildren();
+
+        Array.from(text).forEach((character, index) => {
+            const letter = document.createElementNS(svgNs, "text");
+
+            letter.setAttribute("class", "pad-letter");
+            letter.setAttribute("x", String(start + index * width));
+            letter.setAttribute("y", "76");
+            letter.setAttribute("font-size", String(size));
+            letter.style.setProperty("--i", String(index));
+            letter.textContent = character;
+            letters.appendChild(letter);
+        });
+
+        bar.setAttribute("x", String(start));
+        bar.setAttribute("width", String(total));
+        sub.textContent = "v" + version + "  Rust";
+    }
+
+    function stopPad(scene) {
+        scene._padRun = null;
+        clearTimeout(scene._padTimer);
+        scene.classList.remove("is-out");
+    }
+
+    // Plays the sequence, holds the finished frame, fades out and plays again.
+    function loopPad(scene, name, version) {
+        const token = ++padToken;
+
+        scene._padRun = token;
+        clearTimeout(scene._padTimer);
+
+        buildPad(scene, name, version);
+
+        scene.classList.remove("is-out", "go");
+        scene.getBoundingClientRect();
+        scene.classList.add("go");
+
+        if (reducedMotion) {
+            return;
+        }
+
+        const sub = scene.querySelector(".pad-sub");
+
+        sub.addEventListener(
+            "animationend",
+            () => {
+                if (scene._padRun !== token || !scene.isConnected) {
+                    return;
+                }
+
+                scene._padTimer = setTimeout(() => {
+                    if (scene._padRun !== token || !scene.isConnected) {
+                        return;
+                    }
+
+                    scene.classList.add("is-out");
+
+                    scene._padTimer = setTimeout(() => {
+                        if (scene._padRun === token && scene.isConnected) {
+                            loopPad(scene, name, version);
+                        }
+                    }, 320);
+                }, 1600);
+            },
+            { once: true }
+        );
+    }
+
+    // Scenes placed directly in the page (touch lists and the game banner)
+    // loop while they are on screen.
+    function initializePadScenes() {
+        const scenes = [...document.querySelectorAll(".pad-scene[data-pad-scene]")];
+
+        if (scenes.length === 0 || !("IntersectionObserver" in window)) {
+            scenes.forEach((scene) => {
+                buildPad(scene, scene.dataset.name || "", scene.dataset.version || "0.1.0");
+            });
+            return;
+        }
+
+        const observer = new IntersectionObserver(
+            (entries) => {
+                entries.forEach((entry) => {
+                    const scene = entry.target;
+
+                    if (entry.isIntersecting) {
+                        loopPad(scene, scene.dataset.name || "", scene.dataset.version || "0.1.0");
+                    } else {
+                        stopPad(scene);
+                    }
+                });
+            },
+            { threshold: 0.3 }
+        );
+
+        scenes.forEach((scene) => observer.observe(scene));
+    }
+
     /* ---------- Cursor preview on the game list ---------- */
 
     function initializeFloatPreview() {
@@ -201,6 +316,7 @@
         }
 
         const canvas = card.querySelector("canvas");
+        const scene = card.querySelector(".pad-scene");
         const label = card.querySelector(".float-label");
         const caption = card.querySelector(".float-caption");
         const api = window.Previews.create(canvas, "pong");
@@ -235,7 +351,19 @@
         }
 
         function show(row) {
-            api.setKind(row.dataset.kind);
+            const isGame = row.dataset.kind === "game";
+
+            // SVG elements have no hidden property, so the attribute is toggled directly.
+            canvas.toggleAttribute("hidden", isGame);
+            scene.toggleAttribute("hidden", !isGame);
+
+            if (isGame) {
+                loopPad(scene, row.dataset.name, row.dataset.version || "0.1.0");
+            } else {
+                stopPad(scene);
+                api.setKind(row.dataset.kind);
+            }
+
             label.textContent = "Preview // " + row.dataset.name;
             caption.textContent = row.dataset.caption;
         }
@@ -253,6 +381,7 @@
 
             row.addEventListener("pointerleave", () => {
                 card.classList.remove("is-on");
+                stopPad(scene);
             });
 
             row.addEventListener("focus", () => show(row));
@@ -492,6 +621,18 @@
 
                 screen.replaceChildren(frame);
                 frame.focus();
+
+                // The screen grows once the game starts, and fullscreen becomes available.
+                const launcher = player.closest(".launcher");
+
+                if (launcher) {
+                    launcher.classList.add("is-playing");
+                }
+
+                player.scrollIntoView({
+                    behavior: reducedMotion ? "auto" : "smooth",
+                    block: "center",
+                });
             });
         });
 
@@ -523,6 +664,7 @@
         initializeReveals();
         initializeTagline();
         initializeFloatPreview();
+        initializePadScenes();
         initializeCursorGlow();
         initializeContact();
         initializePlayers();

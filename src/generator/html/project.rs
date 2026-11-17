@@ -191,7 +191,12 @@ pub fn render_project(
         .unwrap_or_default();
 
     let library_html = render_library(project, all, &root);
-    let banner_html = render_banner(project.game.as_ref(), &project.name, preview_kind(project));
+    let banner_html = render_banner(
+        project.game.as_ref(),
+        &project.name,
+        &project.version,
+        preview_kind(project),
+    );
     let status = status_label(project.game.as_ref());
     let status_class = match status {
         "Download only" => " is-download",

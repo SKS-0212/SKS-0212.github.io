@@ -976,6 +976,151 @@ canvas.preview {
     object-fit: cover;
 }
 
+.float-screen [hidden] {
+    display: none;
+}
+
+/* ---------- Controller animation in the hover card ---------- */
+
+/* The resting state is the finished frame, so reduced motion shows the name
+   with the small controller below it. The animation only runs when allowed. */
+.pad-scene {
+    width: 100%;
+    height: 100%;
+    transition: opacity 300ms var(--ease);
+}
+
+.pad-scene.is-out {
+    opacity: 0;
+}
+
+.pad-scene * {
+    transform-box: fill-box;
+    transform-origin: center;
+}
+
+.pad-scene .pad {
+    transform: translateY(38px) scale(0.5);
+}
+
+.pad-scene .pad * {
+    vector-effect: non-scaling-stroke;
+}
+
+.pad-scene .ln {
+    fill: none;
+    stroke: var(--prev-fg);
+    stroke-width: 2;
+    stroke-linejoin: round;
+}
+
+.pad-scene .ln-dim {
+    fill: none;
+    stroke: var(--text-muted);
+    stroke-width: 1.5;
+    stroke-linejoin: round;
+}
+
+.pad-scene .pad-dpr {
+    fill: var(--prev-accent);
+    stroke: var(--prev-accent);
+    stroke-width: 1.5;
+    opacity: 0;
+}
+
+.pad-scene .pad-afill { fill: var(--prev-accent); opacity: 0; }
+.pad-scene .pad-ripple { fill: none; stroke: var(--prev-accent); stroke-width: 2; opacity: 0; }
+.pad-scene .pad-spark { opacity: 0; }
+.pad-scene .sp-a { fill: var(--prev-accent); }
+.pad-scene .sp-b { fill: var(--prev-fg); }
+.pad-scene .pad-flash { fill: var(--prev-accent); opacity: 0; }
+
+.pad-scene .pad-letter {
+    fill: var(--prev-fg);
+    font-family: var(--font-mono);
+}
+
+.pad-scene .pad-bar {
+    fill: var(--prev-accent);
+    transform-origin: left center;
+}
+
+.pad-scene .pad-sub {
+    fill: var(--prev-accent);
+    font-family: var(--font-mono);
+    font-size: 12px;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+    .pad-scene.go .pad {
+        animation:
+            pad-in 1s cubic-bezier(0.34, 1.3, 0.64, 1) both,
+            pad-out 500ms cubic-bezier(0.22, 1, 0.36, 1) 1.8s forwards;
+    }
+
+    .pad-scene.go .pad-dpr { animation: pad-blip 220ms steps(1) 1.05s forwards; }
+    .pad-scene.go .pad-a { animation: pad-press 300ms cubic-bezier(0.22, 1, 0.36, 1) 1.35s; }
+    .pad-scene.go .pad-afill { animation: pad-fill 350ms steps(1) 1.35s forwards; }
+    .pad-scene.go .pad-ripple { animation: pad-ripple 650ms cubic-bezier(0.22, 1, 0.36, 1) 1.35s forwards; }
+    .pad-scene.go .pad-spark { animation: pad-spark 550ms cubic-bezier(0.22, 1, 0.36, 1) 1.35s forwards; }
+    .pad-scene.go .pad-flash { animation: pad-flash 300ms linear 1.35s forwards; }
+    .pad-scene.go .pad-letter { animation: pad-letter 400ms cubic-bezier(0.34, 1.56, 0.64, 1) calc(2s + var(--i) * 70ms) both; }
+    .pad-scene.go .pad-bar { animation: pad-bar 400ms cubic-bezier(0.22, 1, 0.36, 1) 2.4s both; }
+    .pad-scene.go .pad-sub { animation: pad-sub 400ms cubic-bezier(0.22, 1, 0.36, 1) 2.6s both; }
+}
+
+@keyframes pad-in {
+    0% { opacity: 0; transform: translateY(-70px) rotate(-8deg); }
+    55% { opacity: 1; transform: translateY(4px) rotate(2deg); }
+    75% { transform: translateY(0) rotate(-1.5deg); }
+    90% { transform: translateY(0) rotate(1deg); }
+    100% { opacity: 1; transform: translateY(0) rotate(0); }
+}
+
+@keyframes pad-out {
+    from { transform: translateY(0) scale(1); }
+    to { transform: translateY(38px) scale(0.5); }
+}
+
+@keyframes pad-blip { 0%, 99% { opacity: 1; } 100% { opacity: 0; } }
+@keyframes pad-fill { 0%, 99% { opacity: 0.55; } 100% { opacity: 0; } }
+
+@keyframes pad-press {
+    0% { transform: scale(1); }
+    40% { transform: scale(0.8); }
+    100% { transform: scale(1); }
+}
+
+@keyframes pad-ripple {
+    0% { opacity: 0.9; transform: scale(1); }
+    100% { opacity: 0; transform: scale(2.6); }
+}
+
+@keyframes pad-spark {
+    0% { opacity: 1; transform: translate(0, 0); }
+    100% { opacity: 0; transform: translate(var(--dx), var(--dy)); }
+}
+
+@keyframes pad-flash {
+    0% { opacity: 0.12; }
+    100% { opacity: 0; }
+}
+
+@keyframes pad-letter {
+    from { opacity: 0; transform: translateY(12px) scale(0.5); }
+    to { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+@keyframes pad-bar {
+    from { transform: scaleX(0); }
+    to { transform: scaleX(1); }
+}
+
+@keyframes pad-sub {
+    from { opacity: 0; transform: translateY(6px); }
+    to { opacity: 1; transform: translateY(0); }
+}
+
 /* ---------- Experience and about ---------- */
 
 .experience-list {
@@ -1208,6 +1353,54 @@ canvas.preview {
     background: #000000;
 }
 
+/* Games show the controller on the left and the Play button on the right. */
+.banner-console {
+    position: absolute;
+    inset: 0;
+    display: grid;
+    grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr);
+    align-items: center;
+    gap: var(--space-300);
+    padding-inline: var(--space-300);
+}
+
+.banner-console.is-solo {
+    grid-template-columns: minmax(0, 1fr);
+    justify-items: center;
+}
+
+.banner-console .pad-scene {
+    max-height: 100%;
+}
+
+.banner-play {
+    display: grid;
+    gap: var(--space-100);
+    justify-items: start;
+}
+
+.banner-play .game-hint {
+    margin: 0;
+}
+
+@media (max-width: 640px) {
+    .banner-console {
+        grid-template-columns: minmax(0, 1fr);
+        grid-template-rows: minmax(0, 1fr) auto;
+        gap: var(--space-75);
+        padding: var(--space-100);
+    }
+
+    .banner-play {
+        justify-items: center;
+        text-align: center;
+    }
+
+    .banner-play .game-hint {
+        display: none;
+    }
+}
+
 .banner-overlay {
     position: absolute;
     inset: 0;
@@ -1246,12 +1439,31 @@ canvas.preview {
 .banner-actions {
     display: flex;
     justify-content: flex-end;
+    gap: var(--space-300);
     margin-top: calc(var(--space-100) * -1);
     padding-inline: var(--space-200);
 }
 
+/* Once the game starts the screen grows, and the library narrows to make room. */
+.launcher.is-playing {
+    grid-template-columns: 200px minmax(0, 1fr);
+}
+
+.launcher.is-playing .game-screen {
+    aspect-ratio: 16 / 10;
+}
+
+@media (max-width: 900px) {
+    .launcher.is-playing { grid-template-columns: minmax(0, 1fr); }
+}
+
+@media (max-width: 640px) {
+    .launcher.is-playing .game-screen { aspect-ratio: 4 / 3; }
+}
+
 .stage-body {
     display: grid;
+    grid-template-columns: minmax(0, 1fr);
     gap: var(--space-300);
     padding-inline: var(--space-200);
 }
@@ -1343,6 +1555,7 @@ canvas.preview {
 
 .stage-section {
     display: grid;
+    grid-template-columns: minmax(0, 1fr);
     gap: var(--space-200);
     min-width: 0;
 }
