@@ -18,9 +18,17 @@ pub struct GithubRepository {
 /// Repositories with this topic are listed as games.
 pub const GAME_TOPIC: &str = "rustfolio-game";
 
+/// Repositories with this topic are desktop programs that offer downloads.
+pub const APP_TOPIC: &str = "rustfolio-app";
+
 impl GithubRepository {
     pub fn is_game(&self) -> bool {
         self.topics.iter().any(|topic| topic == GAME_TOPIC)
+    }
+
+    /// A downloadable program. A repository with both topics counts as a game.
+    pub fn is_app(&self) -> bool {
+        !self.is_game() && self.topics.iter().any(|topic| topic == APP_TOPIC)
     }
 
     pub fn is_rust_project(&self) -> bool {

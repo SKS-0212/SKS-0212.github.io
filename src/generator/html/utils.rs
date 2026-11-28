@@ -96,7 +96,7 @@ pub(super) fn preview_kind(project: &crate::model::project::Project) -> &'static
         }
     }
 
-    if project.game.is_some() {
+    if project.game.as_ref().is_some_and(|game| !game.desktop_app) {
         "game"
     } else {
         "system"
@@ -159,6 +159,16 @@ mod preview_tests {
 
         let game = project("zzz", None, Some(GameInfo::default()));
         assert_eq!(preview_kind(&game), "game");
+    }
+
+    #[test]
+    fn a_desktop_app_is_not_shown_as_a_game() {
+        let app = GameInfo {
+            desktop_app: true,
+            ..GameInfo::default()
+        };
+
+        assert_eq!(preview_kind(&project("zzz", None, Some(app))), "system");
     }
 
     #[test]

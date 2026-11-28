@@ -83,7 +83,8 @@ pub(super) fn render_banner(
     };
 
     let Some(play_url) = game.and_then(|game| game.play_url.as_deref()) else {
-        let note = if game.is_none() {
+        // A desktop app never has a browser build, so it is not "missing" one.
+        let note = if game.is_none_or(|game| game.desktop_app) {
             "System preview"
         } else {
             "No browser build yet"
@@ -194,6 +195,7 @@ mod tests {
 
     fn sample() -> GameInfo {
         GameInfo {
+            desktop_app: false,
             play_url: Some("https://example.github.io/pong/".to_string()),
             release_tag: Some("v1.0.0".to_string()),
             release_url: Some("https://github.com/example/pong/releases/tag/v1.0.0".to_string()),
@@ -231,6 +233,19 @@ mod tests {
 
         assert!(!html.contains("data-game-player"));
         assert!(html.contains("No browser build yet"));
+    }
+
+    #[test]
+    fn desktop_app_banner_does_not_promise_a_browser_build() {
+        let app = GameInfo {
+            desktop_app: true,
+            ..GameInfo::default()
+        };
+
+        let html = render_banner(Some(&app), "quick-launch", "0.1.0", "system");
+
+        assert!(html.contains("System preview"));
+        assert!(!html.contains("No browser build yet"));
     }
 
     #[test]

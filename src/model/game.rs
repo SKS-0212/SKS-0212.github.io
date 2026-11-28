@@ -1,6 +1,8 @@
-/// Playable and downloadable data for a project that is a game.
+/// Playable and downloadable data for a game, or downloads for a desktop app.
 #[derive(Debug, Clone, Default, PartialEq)]
 pub struct GameInfo {
+    /// True for a desktop program: it has downloads but is not a game.
+    pub desktop_app: bool,
     /// Address of a browser build, shown in an embedded player.
     pub play_url: Option<String>,
     /// Tag of the release the downloads belong to, such as `v0.2.0`.

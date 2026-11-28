@@ -72,7 +72,7 @@ pub fn load_github_project(
 
     let mut project = build_github_project(repository, &cargo_content, &readme_content)?;
 
-    if repository.is_game() {
+    if repository.is_game() || repository.is_app() {
         let release = client.fetch_latest_release(owner, repo)?;
         project.game = Some(build_game_info(owner, repository, release));
     }
@@ -80,15 +80,17 @@ pub fn load_github_project(
     Ok(Some(project))
 }
 
-/// Builds the playable and downloadable data for a game repository.
+/// Builds the playable and downloadable data for a game or app repository.
 ///
-/// The browser build is expected at the repository's GitHub Pages address.
+/// A game's browser build is expected at the repository's GitHub Pages address.
+/// An app never gets one, even if Pages is on for its documentation.
 pub fn build_game_info(
     owner: &str,
     repository: &GithubRepository,
     release: Option<GithubRelease>,
 ) -> GameInfo {
-    let play_url = repository.has_pages.then(|| {
+    let desktop_app = repository.is_app();
+    let play_url = (repository.has_pages && !desktop_app).then(|| {
         format!(
             "https://{}.github.io/{}/",
             owner.to_ascii_lowercase(),
@@ -98,6 +100,7 @@ pub fn build_game_info(
 
     let Some(release) = release.filter(|release| !release.draft) else {
         return GameInfo {
+            desktop_app,
             play_url,
             ..GameInfo::default()
         };
@@ -115,6 +118,7 @@ pub fn build_game_info(
         .collect();
 
     GameInfo {
+        desktop_app,
         play_url,
         release_tag: Some(release.tag_name),
         release_url: Some(release.html_url),
@@ -211,6 +215,29 @@ mod tests {
         let info = build_game_info("Example", &repository, Some(release(true)));
 
         assert!(info.downloads.is_empty());
+        assert!(info.play_url.is_some());
+    }
+
+    #[test]
+    fn app_gets_downloads_but_no_play_url() {
+        let mut repository = game_repository(true);
+        repository.topics = vec!["rustfolio-app".to_string()];
+
+        let info = build_game_info("Example", &repository, Some(release(false)));
+
+        assert!(info.desktop_app);
+        assert_eq!(info.play_url, None);
+        assert_eq!(info.downloads.len(), 2);
+    }
+
+    #[test]
+    fn game_topic_wins_over_app_topic() {
+        let mut repository = game_repository(true);
+        repository.topics.push("rustfolio-app".to_string());
+
+        let info = build_game_info("Example", &repository, None);
+
+        assert!(!info.desktop_app);
         assert!(info.play_url.is_some());
     }
 

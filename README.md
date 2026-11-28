@@ -169,6 +169,8 @@ Rules to remember:
 
 ## Game projects
 
+A desktop program that is not a game gets the same download table, without a Play button, when its repository has the topic `rustfolio-app` and a published release.
+
 A game gets a Play button and downloads when its GitHub repository follows these steps:
 
 1. Add the topic `rustfolio-game`.
