@@ -74,10 +74,22 @@ pub fn load_github_project(
 
     if repository.is_game() || repository.is_app() {
         let release = client.fetch_latest_release(owner, repo)?;
+
+        if let Some(published) = release_date(release.as_ref()) {
+            project.released = Some(published);
+        }
+
         project.game = Some(build_game_info(owner, repository, release));
     }
 
     Ok(Some(project))
+}
+
+/// When the release was published. Drafts have not been released yet.
+fn release_date(release: Option<&GithubRelease>) -> Option<String> {
+    release
+        .filter(|release| !release.draft)
+        .and_then(|release| release.published_at.clone())
 }
 
 /// Builds the playable and downloadable data for a game or app repository.
@@ -150,6 +162,7 @@ pub fn build_github_project(
         learned: readme.metadata.learned,
         broke: readme.metadata.broke,
         preview: readme.metadata.preview,
+        released: repository.created_at.clone(),
     };
 
     Ok(project)
@@ -170,6 +183,7 @@ mod tests {
             fork: false,
             topics: vec!["rustfolio-game".to_string()],
             has_pages,
+            created_at: None,
         }
     }
 
@@ -178,6 +192,7 @@ mod tests {
             "tag_name": "v0.2.0",
             "html_url": "https://github.com/Example/Pong/releases/tag/v0.2.0",
             "draft": draft,
+            "published_at": "2026-11-20T10:00:00Z",
             "assets": [
                 {"name": "pong-windows.zip", "browser_download_url": "https://example.test/w.zip", "size": 2048},
                 {"name": "pong-linux.zip", "browser_download_url": "https://example.test/l.zip", "size": 4096}
@@ -216,6 +231,16 @@ mod tests {
 
         assert!(info.downloads.is_empty());
         assert!(info.play_url.is_some());
+    }
+
+    #[test]
+    fn only_a_published_release_gives_a_release_date() {
+        assert_eq!(
+            release_date(Some(&release(false))).as_deref(),
+            Some("2026-11-20T10:00:00Z")
+        );
+        assert_eq!(release_date(Some(&release(true))), None);
+        assert_eq!(release_date(None), None);
     }
 
     #[test]
@@ -263,6 +288,7 @@ mod tests {
             fork: false,
             topics: vec![],
             has_pages: false,
+            created_at: None,
         };
 
         // Arrange: Sample Cargo.toml
@@ -321,6 +347,7 @@ A shell built with Rust.
             fork: false,
             topics: vec![],
             has_pages: false,
+            created_at: None,
         };
 
         let cargo_content = r#"
@@ -356,6 +383,7 @@ featured: true
             fork: false,
             topics: vec![],
             has_pages: false,
+            created_at: None,
         };
 
         let cargo_content = r#"
@@ -393,6 +421,7 @@ featured: true
             fork: false,
             topics: vec![],
             has_pages: false,
+            created_at: None,
         };
 
         let cargo_content = r#"

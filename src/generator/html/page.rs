@@ -10,17 +10,17 @@ use super::tagline::{TaglineAlign, render_tagline};
 
 // One closing line per section, each about the section it ends.
 const TAGLINE_PROJECTS: &str =
-    "Every game here taught me one thing. Usually that the borrow checker was right all along.";
+    "Every project here taught me one thing. Usually that the borrow checker was right all along.";
 const TAGLINE_EXPERIENCE: &str =
     "Production code is just a tutorial where the users notice your mistakes.";
 const TAGLINE_ABOUT: &str = "Rust for the love of it, Flutter and Spring Boot for the day job, curiosity for everything else.";
 const TAGLINE_CONTACT: &str = "Every project starts with one message. This could be yours.";
 
 const TICKER: [&str; 5] = [
-    "Playable in your browser",
-    "Downloads for Windows, Linux and macOS",
+    "Games, apps and tools",
     "Written in Rust",
-    "Dev notes on every game",
+    "Source on GitHub",
+    "Notes on what broke",
     "Bugs included",
 ];
 
@@ -46,7 +46,7 @@ pub fn render_portfolio(portfolio: &Portfolio) -> String {
     let projects_tagline = render_tagline(TAGLINE_PROJECTS, TaglineAlign::Left);
 
     // A section that is not shown gets no closing line either.
-    let experience_html = render_experience(&portfolio.experience);
+    let experience_html = render_experience(&portfolio.experience, profile);
     let experience_tagline = if experience_html.is_empty() {
         String::new()
     } else {
@@ -78,7 +78,7 @@ pub fn render_portfolio(portfolio: &Portfolio) -> String {
         {contact_tagline}
         <section class="container reveal">
             <div class="final-cta">
-                <h2 class="heading-3">Go on, press play.</h2>
+                <h2 class="heading-3">Go on, try one.</h2>
                 {cta_html}
             </div>
         </section>

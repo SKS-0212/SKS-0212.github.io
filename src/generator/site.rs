@@ -71,6 +71,7 @@ mod tests {
             skill_groups: vec![],
             email: None,
             sections: vec![],
+            resume: None,
             bio: String::new(),
             skills: Vec::new(),
             headline: String::new(),
@@ -98,6 +99,7 @@ mod tests {
             learned: vec![],
             broke: vec![],
             preview: None,
+            released: None,
         }
     }
 

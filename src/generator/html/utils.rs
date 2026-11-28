@@ -43,8 +43,8 @@ pub(super) fn project_path(project: &crate::model::project::Project) -> String {
     )
 }
 
-/// The three live preview animations.
-const PREVIEWS: [&str; 3] = ["game", "system", "backend"];
+/// The preview animations. "app" is a drawn scene, the others are canvases.
+const PREVIEWS: [&str; 4] = ["game", "system", "backend", "app"];
 
 const BACKEND_WORDS: [&str; 12] = [
     "backend", "server", "api", "http", "proxy", "service", "database", "sql", "web", "site",
@@ -63,12 +63,17 @@ fn matches_any(text: &str, words: &[&str]) -> bool {
     words.iter().any(|word| text.contains(word))
 }
 
-/// Chooses which live preview represents a project: game, system or backend.
+/// Chooses which preview represents a project: game, system, backend or app.
 ///
-/// An explicit `preview` from the README wins. Then the category and the name
+/// A desktop app (the `rustfolio-app` topic) always gets the app preview. Then
+/// an explicit `preview` from the README wins. Then the category and the name
 /// are matched against keywords. Projects that are listed as games default to
 /// the game preview and everything else defaults to the system preview.
 pub(super) fn preview_kind(project: &crate::model::project::Project) -> &'static str {
+    if project.game.as_ref().is_some_and(|game| game.desktop_app) {
+        return "app";
+    }
+
     if let Some(requested) = project.preview.as_deref()
         && let Some(kind) = PREVIEWS.iter().find(|kind| **kind == requested)
     {
@@ -96,7 +101,7 @@ pub(super) fn preview_kind(project: &crate::model::project::Project) -> &'static
         }
     }
 
-    if project.game.as_ref().is_some_and(|game| !game.desktop_app) {
+    if project.game.is_some() {
         "game"
     } else {
         "system"
@@ -133,6 +138,7 @@ mod preview_tests {
             learned: vec![],
             broke: vec![],
             preview: None,
+            released: None,
         }
     }
 
@@ -162,13 +168,25 @@ mod preview_tests {
     }
 
     #[test]
-    fn a_desktop_app_is_not_shown_as_a_game() {
+    fn a_desktop_app_gets_the_app_preview() {
         let app = GameInfo {
             desktop_app: true,
             ..GameInfo::default()
         };
 
-        assert_eq!(preview_kind(&project("zzz", None, Some(app))), "system");
+        assert_eq!(preview_kind(&project("zzz", None, Some(app))), "app");
+    }
+
+    #[test]
+    fn the_app_topic_wins_over_the_readme_preview() {
+        let app = GameInfo {
+            desktop_app: true,
+            ..GameInfo::default()
+        };
+        let mut item = project("hexview", None, Some(app));
+        item.preview = Some("system".to_string());
+
+        assert_eq!(preview_kind(&item), "app");
     }
 
     #[test]

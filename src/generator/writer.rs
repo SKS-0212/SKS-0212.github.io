@@ -10,12 +10,9 @@ fn write_site_with_assets(
     pages: &[GeneratedPage],
     assets_dir: &Path,
 ) -> Result<(), std::io::Error> {
-    write_site_with_publisher(
-        output_dir,
-        pages,
-        assets_dir,
-        |staging, output| fs::rename(staging, output),
-    )
+    write_site_with_publisher(output_dir, pages, assets_dir, |staging, output| {
+        fs::rename(staging, output)
+    })
 }
 
 fn write_site_with_publisher<F>(
@@ -251,7 +248,6 @@ mod tests {
         assert!(!output_dir.with_extension("backup").exists());
     }
 
-
     #[test]
     fn existing_backup_prevents_build_and_preserves_data() {
         let temp = tempfile::tempdir().unwrap();
@@ -264,28 +260,16 @@ mod tests {
         fs::create_dir_all(&backup_dir).unwrap();
         fs::create_dir_all(&assets_dir).unwrap();
 
-        fs::write(
-            output_dir.join("index.html"),
-            "Current website",
-        )
-            .unwrap();
+        fs::write(output_dir.join("index.html"), "Current website").unwrap();
 
-        fs::write(
-            backup_dir.join("index.html"),
-            "Recovery website",
-        )
-            .unwrap();
+        fs::write(backup_dir.join("index.html"), "Recovery website").unwrap();
 
         let pages = vec![GeneratedPage {
             path: PathBuf::from("index.html"),
             content: "New website".to_string(),
         }];
 
-        let result = write_site_with_assets(
-            &output_dir,
-            &pages,
-            &assets_dir,
-        );
+        let result = write_site_with_assets(&output_dir, &pages, &assets_dir);
 
         assert!(result.is_err());
 
@@ -295,18 +279,12 @@ mod tests {
         );
 
         assert_eq!(
-            fs::read_to_string(
-                output_dir.join("index.html")
-            )
-                .unwrap(),
+            fs::read_to_string(output_dir.join("index.html")).unwrap(),
             "Current website"
         );
 
         assert_eq!(
-            fs::read_to_string(
-                backup_dir.join("index.html")
-            )
-                .unwrap(),
+            fs::read_to_string(backup_dir.join("index.html")).unwrap(),
             "Recovery website"
         );
     }

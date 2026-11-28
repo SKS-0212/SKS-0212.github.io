@@ -63,6 +63,13 @@ fn nav_sections(has_experience: bool, has_contact: bool) -> Vec<Link> {
     sections
 }
 
+/// Orders projects by release date, newest first. Projects without a date go
+/// last, and equal dates keep the order they arrived in.
+fn newest_first(mut projects: Vec<Project>) -> Vec<Project> {
+    projects.sort_by(|a, b| b.released.cmp(&a.released));
+    projects
+}
+
 pub fn build_portfolio(
     config: RustfolioConfig,
     project_report: ProjectLoadReport,
@@ -92,6 +99,8 @@ pub fn build_portfolio(
             .collect(),
         email,
         sections,
+        // Set by the caller, which knows where the assets folder is.
+        resume: None,
     };
 
     let mut diagnostics = Vec::new();
@@ -120,7 +129,7 @@ pub fn build_portfolio(
 
     let portfolio = Portfolio {
         profile,
-        projects: project_report.projects,
+        projects: newest_first(project_report.projects),
         experience,
     };
 
@@ -195,6 +204,7 @@ mod tests {
             learned: vec![],
             broke: vec![],
             preview: None,
+            released: None,
         }
     }
 
@@ -294,6 +304,25 @@ mod tests {
         assert_eq!(diagnostics.len(), 1);
         assert_eq!(diagnostics[0].source, "developer/broken-project");
         assert_eq!(diagnostics[0].detail, "Invalid Cargo.toml");
+    }
+
+    #[test]
+    fn projects_are_ordered_by_release_date_newest_first() {
+        let dated = |name: &str, released: Option<&str>| {
+            let mut project = make_project(name);
+            project.released = released.map(str::to_string);
+            project
+        };
+
+        let sorted = newest_first(vec![
+            dated("undated", None),
+            dated("older", Some("2026-03-01T00:00:00Z")),
+            dated("newer", Some("2026-11-20T00:00:00Z")),
+        ]);
+
+        let names: Vec<&str> = sorted.iter().map(|project| project.name.as_str()).collect();
+
+        assert_eq!(names, ["newer", "older", "undated"]);
     }
 
     #[test]

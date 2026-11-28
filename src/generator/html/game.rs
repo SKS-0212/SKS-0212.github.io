@@ -1,5 +1,6 @@
 use crate::model::game::{GameInfo, format_size};
 
+use super::app_scene::render_app_scene;
 use super::utils::escape_html;
 
 /// Small labels for lists: "Playable" and "Download".
@@ -25,7 +26,7 @@ pub(super) fn render_game_badges(game: Option<&GameInfo>) -> String {
 /// markup is the same for the hover card, the list on touch screens and the banner.
 pub(super) fn render_pad_scene(attrs: &str) -> String {
     format!(
-        r##"<svg class="pad-scene" viewBox="0 0 320 200" aria-hidden="true" {attrs}>
+        r##"<svg class="pad-scene" viewBox="0 0 320 200" aria-hidden="true" data-scene="game" {attrs}>
             <g class="pad-name"></g>
             <rect class="pad-bar" x="119" y="84" width="82" height="3"/>
             <text class="pad-sub" x="160" y="106" text-anchor="middle"></text>
@@ -58,39 +59,42 @@ pub(super) fn render_pad_scene(attrs: &str) -> String {
 
 /// The wide screen at the top of a game page.
 ///
-/// Games show the controller animation next to a Play button. Other projects
-/// show their live preview behind the button. A playable project gets a Play
-/// button that swaps the screen for the real game.
+/// Games and apps show their drawn scene, other projects their live preview.
+/// A playable project gets a Play button that swaps the screen for the real
+/// game.
 pub(super) fn render_banner(
     game: Option<&GameInfo>,
     name: &str,
     version: &str,
     kind: &str,
 ) -> String {
-    let is_game = kind == "game";
+    // Games and apps have a drawn scene instead of a canvas.
+    let has_scene = kind == "game" || kind == "app";
     let title = escape_html(name);
     let version = escape_html(version);
     let kind = escape_html(kind);
 
-    let preview_html = if is_game {
-        render_pad_scene(&format!(
-            r#"data-pad-scene data-name="{title}" data-version="{version}""#
-        ))
-    } else {
-        format!(
+    let scene_attrs = format!(r#"data-pad-scene data-name="{title}" data-version="{version}""#);
+
+    let preview_html = match kind.as_str() {
+        "game" => render_pad_scene(&scene_attrs),
+        "app" => render_app_scene(&scene_attrs),
+        _ => format!(
             r#"<canvas class="preview" width="640" height="240" data-preview="{kind}" aria-hidden="true"></canvas>"#
-        )
+        ),
     };
 
     let Some(play_url) = game.and_then(|game| game.play_url.as_deref()) else {
         // A desktop app never has a browser build, so it is not "missing" one.
-        let note = if game.is_none_or(|game| game.desktop_app) {
+        let note = if kind == "app" {
+            "Desktop app"
+        } else if game.is_none_or(|game| game.desktop_app) {
             "System preview"
         } else {
             "No browser build yet"
         };
 
-        let inner = if is_game {
+        let inner = if has_scene {
             format!(r#"<div class="banner-console is-solo">{preview_html}</div>"#)
         } else {
             preview_html
@@ -116,7 +120,7 @@ pub(super) fn render_banner(
                         <p class="game-hint">Loads in your browser. Click the game once so the keyboard works. Games are shy.</p>"#
     );
 
-    let screen_inner = if is_game {
+    let screen_inner = if has_scene {
         format!(
             r#"<div class="banner-console">{preview_html}<div class="banner-play">{play_block}</div></div>"#
         )
@@ -242,9 +246,11 @@ mod tests {
             ..GameInfo::default()
         };
 
-        let html = render_banner(Some(&app), "quick-launch", "0.1.0", "system");
+        let html = render_banner(Some(&app), "quick-launch", "0.1.0", "app");
 
-        assert!(html.contains("System preview"));
+        assert!(html.contains("Desktop app"));
+        assert!(html.contains("app-scene"));
+        assert!(!html.contains("<canvas"));
         assert!(!html.contains("No browser build yet"));
     }
 

@@ -1,7 +1,8 @@
 [package]
 name = "rustfolio"
-version = "0.2.0"
+version = "0.3.0"
 edition = "2024"
+description = "A static site generator in Rust that builds a portfolio from your GitHub repositories."
 
 [dependencies]
 serde = { version = "1.0.229", features = ["derive"] }

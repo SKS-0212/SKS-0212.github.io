@@ -26,7 +26,7 @@ pub(super) fn render_contact(profile: &Profile) -> String {
     <div class="section-head">
         <p class="eyebrow">Contact</p>
         <h2 class="heading-3">Let us build something together</h2>
-        <p class="section-note body-3">Write to me about a project, a job or a bug in one of my games. The form opens a draft in your email app, so nothing is stored on this site.</p>
+        <p class="section-note body-3">Write to me about a project, a job or a bug you found. The form opens a draft in your email app, so nothing is stored on this site.</p>
     </div>
 
     <div class="contact-grid">
@@ -93,6 +93,7 @@ mod tests {
             email: email.map(str::to_string),
             links: vec![],
             sections: vec![],
+            resume: None,
         }
     }
 

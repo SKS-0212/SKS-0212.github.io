@@ -13,6 +13,9 @@ pub struct GithubRepository {
     pub topics: Vec<String>,
     #[serde(default)]
     pub has_pages: bool,
+    /// When the repository was created, such as `2026-11-20T10:00:00Z`.
+    #[serde(default)]
+    pub created_at: Option<String>,
 }
 
 /// Repositories with this topic are listed as games.
@@ -48,6 +51,8 @@ pub struct GithubRelease {
     pub html_url: String,
     #[serde(default)]
     pub draft: bool,
+    #[serde(default)]
+    pub published_at: Option<String>,
     #[serde(default)]
     pub assets: Vec<GithubAsset>,
 }
@@ -126,6 +131,7 @@ mod tests {
             fork: false,
             topics: vec![],
             has_pages: false,
+            created_at: None,
         };
 
         // Case 1: Public Rust repository

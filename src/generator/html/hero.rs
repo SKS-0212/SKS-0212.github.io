@@ -82,8 +82,8 @@ pub(super) fn render_hero(profile: &Profile, projects: &[Project]) -> String {
     <div class="hero-inner">
         <p class="eyebrow">System online<span class="caret" aria-hidden="true"></span></p>
         <p class="hello body-2">Hi, I am {first_name}.</p>
-        <h1 class="hero-title heading-1">I build games to learn Rust. A few of them even work.</h1>
-        <p class="hero-sub body-3">Play them in your browser or take them home. Bugs are included at no extra cost.</p>
+        <h1 class="hero-title heading-1">I build things to learn Rust. A few of them even work.</h1>
+        <p class="hero-sub body-3">Try them in your browser or take them home. Bugs are included at no extra cost.</p>
         <div class="hero-actions">
             {cta_html}
             <span class="proof-line">{proof}</span>
@@ -113,6 +113,7 @@ mod tests {
             learned: vec![],
             broke: vec![],
             preview: None,
+            released: None,
         }
     }
 

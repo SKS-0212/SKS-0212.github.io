@@ -18,4 +18,7 @@ pub struct Project {
     pub broke: Vec<String>,
     /// Preferred live preview name. Chosen automatically when absent.
     pub preview: Option<String>,
+    /// Date of the latest release, or of the repository when there is none.
+    /// ISO 8601 text, so newer dates also sort higher. Absent for local projects.
+    pub released: Option<String>,
 }

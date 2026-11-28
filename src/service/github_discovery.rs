@@ -104,6 +104,7 @@ mod tests {
             fork,
             topics: vec![],
             has_pages: false,
+            created_at: None,
         }
     }
 
@@ -121,6 +122,7 @@ mod tests {
             learned: vec![],
             broke: vec![],
             preview: None,
+            released: None,
         }
     }
 

@@ -1121,6 +1121,63 @@ canvas.preview {
     to { opacity: 1; transform: translateY(0); }
 }
 
+/* ---------- Desktop window scene for apps ---------- */
+
+/* Same stage as the controller. The base styles are the finished frame: a
+   typed search, three results and the second one picked. */
+.app-scene .app-icon,
+.app-scene .app-caret { fill: var(--prev-accent); }
+.app-scene .app-key { fill: var(--prev-fg); }
+
+.app-scene .app-select {
+    fill: var(--prev-accent);
+    opacity: 0.3;
+    transform: translateY(18px);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+    .app-scene.go .pad {
+        animation:
+            app-in 600ms cubic-bezier(0.34, 1.4, 0.64, 1) both,
+            pad-out 500ms cubic-bezier(0.22, 1, 0.36, 1) 1.9s forwards;
+    }
+
+    .app-scene.go .app-key { animation: app-key 120ms steps(1, start) calc(500ms + var(--i) * 90ms) both; }
+    .app-scene.go .app-caret { animation: app-caret 400ms steps(1) 4; }
+    .app-scene.go .app-row { animation: app-row 300ms cubic-bezier(0.22, 1, 0.36, 1) calc(750ms + var(--i) * 110ms) both; }
+    .app-scene.go .app-select { animation: app-select 750ms cubic-bezier(0.22, 1, 0.36, 1) 900ms both; }
+    .app-scene.go .pad-ripple,
+    .app-scene.go .pad-spark,
+    .app-scene.go .pad-flash { animation-delay: 1.65s; }
+}
+
+@keyframes app-in {
+    from { opacity: 0; transform: translateY(14px) scale(0.6); }
+    to { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+@keyframes app-key {
+    from { opacity: 0; }
+    to { opacity: 1; }
+}
+
+@keyframes app-caret { 50% { opacity: 0; } }
+
+@keyframes app-row {
+    from { opacity: 0; transform: translateX(-14px); }
+    to { opacity: 1; transform: translateX(0); }
+}
+
+/* Appears on the first result, steps down one, then lights up as it opens. */
+@keyframes app-select {
+    0% { opacity: 0; transform: translateY(0); }
+    25% { opacity: 0.3; transform: translateY(0); }
+    60% { opacity: 0.3; transform: translateY(0); }
+    85% { opacity: 0.3; transform: translateY(18px); }
+    92% { opacity: 0.75; transform: translateY(18px); }
+    100% { opacity: 0.3; transform: translateY(18px); }
+}
+
 /* ---------- Experience and about ---------- */
 
 .experience-list {
@@ -1311,8 +1368,9 @@ canvas.preview {
     background: var(--cyan);
 }
 
+/* Source only projects: yellow in the dark theme, racing red in the light one. */
 .library-item .dot.is-off {
-    background: var(--line-strong);
+    background: var(--yellow-ink);
 }
 
 .library-item .item-state {
@@ -2045,13 +2103,16 @@ canvas.preview {
     .stage-columns { grid-template-columns: minmax(0, 1fr); gap: var(--space-300); }
 }
 
-@media (max-width: 800px) {
+/* The menu button takes over before the full row of links stops fitting. */
+@media (max-width: 960px) {
     .nav-links { display: none; }
     .header-tools { margin-left: auto; }
     .header-inner { height: var(--space-600); }
     .menu-toggle { display: inline-grid; }
     .menu-panel { display: grid; }
+}
 
+@media (max-width: 800px) {
     .about-grid { grid-template-columns: minmax(0, 1fr); gap: var(--space-400); }
     .experience-item { grid-template-columns: minmax(0, 1fr); gap: var(--space-75); }
     .heading-7 { font-size: 60px; line-height: 60px; }

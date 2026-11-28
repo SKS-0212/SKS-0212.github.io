@@ -87,7 +87,24 @@ fn render_nav(profile: &Profile, root: &str) -> String {
         ));
     }
 
-    let offset = profile.sections.len();
+    let mut offset = profile.sections.len();
+
+    if let Some(resume) = &profile.resume {
+        let url = format!("{root}{}", escape_html(resume));
+        let icon = external_icon();
+
+        desktop.push_str(&format!(
+            r#"
+            <a class="nav-link" href="{url}" target="_blank" rel="noopener">Resume {icon}</a>"#
+        ));
+
+        mobile.push_str(&format!(
+            r#"
+        <a class="menu-link" style="--i:{offset}" href="{url}" target="_blank" rel="noopener">Resume</a>"#
+        ));
+
+        offset += 1;
+    }
 
     for (index, link) in profile.links.iter().enumerate() {
         let label = escape_html(&link.label);
@@ -161,4 +178,36 @@ fn render_footer(profile: &Profile, root: &str) -> String {
         </div>
     </footer>"#
     )
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn profile(resume: Option<&str>) -> Profile {
+        Profile {
+            name: "Ada".to_string(),
+            headline: String::new(),
+            bio: String::new(),
+            location: None,
+            skills: vec![],
+            skill_groups: vec![],
+            email: None,
+            links: vec![],
+            sections: vec![],
+            resume: resume.map(str::to_string),
+        }
+    }
+
+    #[test]
+    fn the_resume_link_works_from_any_page_depth() {
+        let html = render_nav(&profile(Some("assets/resume.pdf")), "../../");
+
+        assert!(html.contains(r#"href="../../assets/resume.pdf""#));
+    }
+
+    #[test]
+    fn there_is_no_resume_link_without_a_resume() {
+        assert!(!render_nav(&profile(None), "./").contains("Resume"));
+    }
 }

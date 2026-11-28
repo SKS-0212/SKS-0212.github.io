@@ -187,7 +187,7 @@
         words.forEach((word) => observer.observe(word));
     }
 
-    /* ---------- Controller animation for games ---------- */
+    /* ---------- Drawn scenes: controller for games, window for apps ---------- */
 
     const svgNs = "http://www.w3.org/2000/svg";
     let padToken = 0;
@@ -219,7 +219,7 @@
 
         bar.setAttribute("x", String(start));
         bar.setAttribute("width", String(total));
-        sub.textContent = "v" + version + "  Rust";
+        sub.textContent = "v" + version + "  " + (scene.dataset.label || "Rust");
     }
 
     function stopPad(scene) {
@@ -316,7 +316,7 @@
         }
 
         const canvas = card.querySelector("canvas");
-        const scene = card.querySelector(".pad-scene");
+        const scenes = card.querySelectorAll(".pad-scene");
         const label = card.querySelector(".float-label");
         const caption = card.querySelector(".float-caption");
         const api = window.Previews.create(canvas, "pong");
@@ -351,16 +351,20 @@
         }
 
         function show(row) {
-            const isGame = row.dataset.kind === "game";
+            const active = card.querySelector(
+                '.pad-scene[data-scene="' + row.dataset.kind + '"]'
+            );
 
             // SVG elements have no hidden property, so the attribute is toggled directly.
-            canvas.toggleAttribute("hidden", isGame);
-            scene.toggleAttribute("hidden", !isGame);
-
-            if (isGame) {
-                loopPad(scene, row.dataset.name, row.dataset.version || "0.1.0");
-            } else {
+            canvas.toggleAttribute("hidden", Boolean(active));
+            scenes.forEach((scene) => {
                 stopPad(scene);
+                scene.toggleAttribute("hidden", scene !== active);
+            });
+
+            if (active) {
+                loopPad(active, row.dataset.name, row.dataset.version || "0.1.0");
+            } else {
                 api.setKind(row.dataset.kind);
             }
 
@@ -381,7 +385,7 @@
 
             row.addEventListener("pointerleave", () => {
                 card.classList.remove("is-on");
-                stopPad(scene);
+                scenes.forEach(stopPad);
             });
 
             row.addEventListener("focus", () => show(row));

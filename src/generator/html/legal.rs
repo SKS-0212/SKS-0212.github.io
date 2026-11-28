@@ -81,6 +81,7 @@ mod tests {
             email: None,
             links: vec![],
             sections: vec![],
+            resume: None,
         }
     }
 

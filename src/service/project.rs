@@ -72,6 +72,7 @@ pub fn load_project(project_path: &Path) -> Result<Project, ProjectLoadError> {
         learned: readme_data.metadata.learned,
         broke: readme_data.metadata.broke,
         preview: readme_data.metadata.preview,
+        released: None,
     };
 
     Ok(project)

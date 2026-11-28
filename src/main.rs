@@ -16,6 +16,7 @@ use crate::github::error::GithubError;
 use crate::service::github_discovery::discover_github_projects;
 use crate::service::portfolio::{build_portfolio, combine_project_reports};
 use crate::service::project::load_projects;
+use crate::service::resume::find_resume;
 use std::fmt::Formatter;
 use std::io::Error;
 use std::path::Path;
@@ -95,6 +96,9 @@ fn run() -> Result<(), AppError> {
 
     // Step 4: Build the portfolio.
     let mut build = build_portfolio(config, report);
+
+    // A resume in the assets folder adds its link and download button.
+    build.portfolio.profile.resume = find_resume(Path::new("assets"));
 
     // Step 5: Preserve GitHub diagnostics.
     build.report.diagnostics.extend(github_diagnostics);

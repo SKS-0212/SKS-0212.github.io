@@ -1,5 +1,6 @@
 use crate::model::project::Project;
 
+use super::app_scene::render_app_scene;
 use super::game::{render_game_badges, render_pad_scene};
 use super::utils::{escape_html, preview_kind, project_path};
 
@@ -34,6 +35,7 @@ pub(super) fn render_projects(projects: &[Project]) -> String {
 /// The cursor preview card, shown while hovering a row on devices with a mouse.
 pub(super) fn render_float_preview() -> String {
     let pad = render_pad_scene("hidden");
+    let app = render_app_scene("hidden");
 
     format!(
         r#"
@@ -42,6 +44,7 @@ pub(super) fn render_float_preview() -> String {
     <div class="float-screen">
         <canvas class="preview" width="320" height="200"></canvas>
         {pad}
+        {app}
     </div>
     <p class="float-caption body-6"></p>
 </div>
@@ -53,7 +56,7 @@ fn render_empty_state() -> String {
     r#"
     <div class="empty-state hud">
         <h3 class="title-2">No projects yet</h3>
-        <p class="body-6 entry-description">The borrow checker is still reviewing my first game. To add one, give a public Rust repository on GitHub the topic <code>rustfolio-game</code>. It shows up after the next build.</p>
+        <p class="body-6 entry-description">The borrow checker is still reviewing my first project. To add one, push a public Rust repository with a <code>Cargo.toml</code> and a <code>README.md</code> to GitHub. It shows up after the next build.</p>
     </div>"#
         .to_string()
 }
@@ -74,15 +77,15 @@ fn render_row(number: usize, project: &Project) -> String {
     let badges_html = render_game_badges(project.game.as_ref());
 
     // On touch screens there is no hover, so each row shows its preview inline.
-    // Games get the controller animation, everything else a live canvas.
-    let row_preview = if kind == "game" {
-        render_pad_scene(&format!(
-            r#"data-pad-scene data-name="{name}" data-version="{version}""#
-        ))
-    } else {
-        format!(
+    // Games get the controller, apps the window, everything else a live canvas.
+    let scene_attrs = format!(r#"data-pad-scene data-name="{name}" data-version="{version}""#);
+
+    let row_preview = match kind {
+        "game" => render_pad_scene(&scene_attrs),
+        "app" => render_app_scene(&scene_attrs),
+        _ => format!(
             r#"<canvas class="preview" width="320" height="200" data-preview="{kind}" aria-hidden="true"></canvas>"#
-        )
+        ),
     };
 
     format!(
@@ -115,14 +118,15 @@ mod tests {
             learned: vec![],
             broke: vec![],
             preview: None,
+            released: None,
         }
     }
 
     #[test]
-    fn empty_archive_explains_how_to_add_a_game() {
+    fn empty_archive_explains_how_to_add_a_project() {
         let html = render_projects(&[]);
 
-        assert!(html.contains("rustfolio-game"));
+        assert!(html.contains("README.md"));
         assert!(html.contains(r#"id="archive""#));
     }
 
@@ -164,10 +168,25 @@ mod tests {
     }
 
     #[test]
+    fn app_rows_use_the_window_scene() {
+        let app = GameInfo {
+            desktop_app: true,
+            ..GameInfo::default()
+        };
+
+        let html = render_projects(&[project("quick-launch", Some(app))]);
+
+        assert!(html.contains(r#"data-kind="app""#));
+        assert!(html.contains("app-scene"));
+        assert!(!html.contains("<canvas"));
+    }
+
+    #[test]
     fn the_hover_card_has_a_controller_scene() {
         let html = render_float_preview();
 
-        assert!(html.contains("pad-scene"));
+        assert!(html.contains(r#"data-scene="game""#));
+        assert!(html.contains(r#"data-scene="app""#));
         assert!(html.contains("<canvas"));
     }
 
